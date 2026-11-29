@@ -22,6 +22,9 @@ DIMENSIONS = {
     "social": ["Q11", "Q12", "Q13"],
 }
 
+STRESS_LABELS = {2: "Lower", 0: "Moderate", 1: "Higher"}
+STRESS_ORDER = ["Lower", "Moderate", "Higher"]
+
 
 def load_raw(path: Path = RAW_DIR / "Raw_dataset.xlsx") -> pd.DataFrame:
     """Raw survey: 4 demographic columns + 15 Likert items, items encoded 1-5."""
@@ -68,6 +71,9 @@ def load_clustered(path: Path = RAW_DIR / "Clustering_dataset.xlsx") -> pd.DataF
     if len(labels) != len(df):
         raise ValueError("Row count mismatch between raw and clustering files")
     df["Stress_Class"] = labels.values
+    df["stress_group"] = pd.Categorical(
+        df["Stress_Class"].map(STRESS_LABELS), categories=STRESS_ORDER, ordered=True
+    )
     return add_scores(df)
 
 

@@ -1,17 +1,11 @@
 """Campus Insights: plain-language view of how stress differs between groups of students.
 Built for guidance counselors and student affairs staff.
 """
-import sys
-from pathlib import Path
-
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.insights import load_insights  # noqa: E402
-
-st.set_page_config(page_title="Campus Insights", page_icon="📊", layout="centered")
+from src.insights import load_insights
 
 AREA_NAMES = {
     "exam_sleep": "Exams & sleep",

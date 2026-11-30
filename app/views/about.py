@@ -1,13 +1,7 @@
 """About page: data source, how the tools work, limits and privacy, in plain language."""
-import sys
-from pathlib import Path
-
 import streamlit as st
 
-sys.path.append(str(Path(__file__).resolve().parents[2]))
-from src.scoring import load_reference  # noqa: E402
-
-st.set_page_config(page_title="About", page_icon="ℹ️", layout="centered")
+from src.scoring import load_reference
 
 # Optional: fill these in before deploying. Empty values are not shown.
 GROUP_NAME = ""

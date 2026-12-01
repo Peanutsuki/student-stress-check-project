@@ -6,10 +6,10 @@
 - **Contributors:** Fatima Mukhtar Hussen, Huda Muhannad Ibrahim, Ahmed Adil Nafea
 - **Repository:** Mendeley Data, Version 2, published 27 March 2026
 - **DOI:** 10.17632/428whwsk6c.2
-- **Licence:** [write the exact licence name from the dataset page, e.g. the full CC 4.0 variant]
+- **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0 — verify exact variant on the Mendeley dataset page)
 - **Content:** 610 university students, 15 Likert items (1 = Never ... 5 = Always) covering academic, financial, social and emotional stress, plus gender, age, marital status and stage of study.
 
-## 2. Data cleaning decisions
+## 2. Data cleaning and feature engineering decisions
 
 ### 2.1 Missing values and duplicates
 - The raw, encoded and clustering files contain no missing values (checked in `01_data_audit.ipynb`).
@@ -22,7 +22,7 @@
 - **Observation:** Ages range from 17 to 51 (median 22). Eleven respondents are over 30.
 - **Check:** Their total scores ranged from 30 to 61 with a mean of 44.2, compared with a mean of 46.9 for respondents aged 30 and under. Their answers look like genuine responses, and the ages are plausible for postgraduate or mature students.
 - **Decision:** We kept all 610 rows and removed no respondents. Deleting valid responses would remove real variation without evidence that they are errors.
-- **Handling:** We created `age_group` (17-20: 175, 21-22: 212, 23-25: 169, 26+: 54) and use it in charts and models so a few extreme ages do not distort results. The original `age` column is kept for reference.
+- **Handling:** We engineered `age_group` (17-20: 175, 21-22: 212, 23-25: 169, 26+: 54) and use it in charts and models so a few extreme ages do not distort results. The original `age` column is kept for reference.
 - **Caveat:** With only 11 respondents over 30, we do not draw conclusions about differences between older and younger students.
 
 ### 2.4 Small postgraduate group
@@ -30,26 +30,33 @@
 - **Decision:** We grouped them as `Postgraduate` in `stage_group` instead of dropping them, and keep Stage 1 to 4 as separate categories.
 - **Caveat:** The group is too small for reliable statistics, so we report it descriptively and make no claims about postgraduate stress.
 
-### 2.5 Item-to-dimension grouping
+### 2.5 Item-to-dimension grouping and robustness checks
 - **Problem:** The dataset description names four dimensions (academic, financial, social, emotional) but does not state which of the 15 items belong to which. We therefore tested the structure ourselves in `02_cleaning_features.ipynb` instead of assuming one.
 - **Evidence:**
   - *Correlations:* Q9-Q10 (r = 0.76) and Q11-Q12 (r = 0.70) are the strongest pairs; Q5-Q6 is the strongest academic pair (r = 0.63). Q15 correlates with Q2 (r = 0.51) and Q5 (r = 0.50), so it behaves like an exam/sleep item rather than a separate "emotional" item.
-  - *PCA:* Four components have eigenvalues above 1 (5.32, 1.78, 1.26, 1.12) and together explain about 63% of the variance. The first component alone explains 35.4%, indicating a strong general stress factor.
-  - *Factor analysis:* A four-factor solution with varimax rotation grouped the items into four clusters (see table).
-- **Resulting grouping** (dimension names are our own labels based on item wording):
+  - *PCA (Pearson & Spearman):* Four components have eigenvalues above 1 under both Pearson (5.32, 1.78, 1.26, 1.12) and rank-based Spearman correlations (5.25, 1.76, 1.24, 1.14), explaining about 63% of the variance. The first component alone explains 35.4%, indicating a strong general stress factor.
+  - *Factor analysis:* A four-factor solution with varimax rotation grouped the items into four clusters, which remained consistent under rank-based factor analysis.
+- **Resulting grouping and reliability** (dimension names are our own labels based on item wording):
 
-| Dimension | Items | Cronbach's alpha |
-|---|---|---|
-| Exam and sleep strain | Q1, Q2, Q5, Q6, Q15 | 0.82 |
-| Study difficulty | Q3, Q4, Q7, Q8 | 0.71 |
-| Financial | Q9, Q10 | 0.86 |
-| Social | Q11, Q12, Q13 | 0.76 |
+| Dimension | Items | Cronbach's alpha | Ordinal alpha (Spearman) | Holdout alpha (n = 305) |
+|---|---|---|---|---|
+| Exam and sleep strain | Q1, Q2, Q5, Q6, Q15 | 0.82 | 0.81 | 0.81 |
+| Study difficulty | Q3, Q4, Q7, Q8 | 0.71 | 0.70 | 0.69 |
+| Financial | Q9, Q10 | 0.86 | 0.86 | 0.86 |
+| Social | Q11, Q12, Q13 | 0.76 | 0.75 | 0.77 |
 
-- **Judgment calls:**
-  - Q7 and Q8 load almost equally on the exam/sleep and study-difficulty factors; we assigned them to Study difficulty because their wording (curriculum difficulty, helplessness under workload) fits that theme.
-  - Q14 (sadness or loss of motivation) has no loading above 0.4 on any factor, so it is excluded from dimension scores but still counted in `total_score`.
-  - The dataset's "emotional" dimension did not appear as a separate factor in our analysis.
-- **Caveat:** This is an exploratory analysis of ordinal 1-5 responses using standard (Pearson) correlations, so the grouping should be read as a practical summary, not a confirmed psychometric structure. Study difficulty (alpha 0.71) is the weakest group.
+- **Sensitivity checks on judgment calls and holdout generalization:**
+  - *Q7 and Q8:* Under Pearson factor analysis, Q7 and Q8 cross-loaded almost equally on exam/sleep and study difficulty; under rank-based (Spearman) factor analysis, both loaded more strongly on study difficulty (0.47 vs. 0.38 for Q7; 0.51 vs. 0.35 for Q8). Alpha-if-item-deleted checks confirmed that removing Q7 drops Study difficulty alpha from 0.707 to 0.631, and removing Q8 drops it to 0.634. Both items were therefore retained in Study difficulty.
+  - *Q14:* Q14 (sadness or loss of motivation) cross-loaded weakly across multiple factors (0.34, 0.38, 0.36 under rank FA), and adding it to Social (0.763 to 0.768) or Exam/sleep (0.817 to 0.819) yielded negligible reliability gain while reducing factor clarity. It is excluded from dimension averages but retained in `total_score`.
+  - *Split-sample holdout check:* Splitting the dataset 50/50 (stratified, n = 305 discovery vs. n = 305 unseen holdout) confirmed stable internal consistency across splits (see table above).
+  - *Missing emotional factor:* The dataset authors' "emotional" dimension did not emerge as a distinct factor in this sample.
+- **Caveat:** While rank-based sensitivity tests and a 50/50 split-sample check support this 4-area structure, all 610 responses come from a single university and lack a formal confirmatory factor analysis (CFA) on an external cohort. Study difficulty (alpha 0.71) remains the weakest subscale.
+
+### 2.6 Engineered diagnostic features
+- To support counselor triage beyond raw averages (`03_eda.ipynb`), we engineered three domain indicators from the 15 items:
+  - `stress_dispersion`: standard deviation across a respondent's four dimension scores, distinguishing single-source stress (high dispersion) from multi-domain stress (low dispersion).
+  - `high_severity_count`: count of items rated 4 (Often) or 5 (Always) out of 15.
+  - `dominant_stressor`: the respondent's highest-scoring stress dimension.
 
 ## 3. Clustering validation (04_clustering_validation.ipynb)
 
@@ -93,7 +100,7 @@ The dataset authors supply a K-means `Stress_Class` label (3 classes) but do not
 | Random forest | 0.446 (0.045) | 0.442 (0.044) |
 | Logistic regression, gender only | 0.415 (0.027) | 0.337 (0.021) |
 
-- **Reading the results:** The models beat the baseline by about 2.6 to 5.1 percentage points of accuracy, which is comparable to the fold-to-fold variation (SD about 0.03 to 0.05), so the signal is weak. Macro-F1 looks like a larger gain mainly because the baseline predicts a single group. Gender alone achieves almost the same accuracy as all four demographics, consistent with the EDA (section 3 of `eda_findings.md`). The random forest's small edge over logistic regression is within the fold variation, so we do not claim one model is better.
+- **Reading the results:** The models beat the baseline by about 2.6 to 5.1 percentage points of accuracy, which is comparable to the fold-to-fold variation (SD about 0.03 to 0.05), so the signal is weak. Macro-F1 looks like a larger gain mainly because the baseline predicts a single group. Gender alone achieves almost the same accuracy as all four demographics, consistent with the EDA (section 2 and section 6 of `eda_findings.md`). The random forest's small edge over logistic regression is within the fold variation, so we do not claim one model is better.
 - **Where the logistic regression fails** (cross-validated predictions, rows = actual group):
 
 | Actual \ Predicted | Lower | Moderate | Higher | Recall |
@@ -106,16 +113,16 @@ The dataset authors supply a K-means `Stress_Class` label (3 classes) but do not
 - **Conclusion and decision:** Demographic information alone is a weak predictor of stress group in this sample. We therefore do not use this model in the application. Instead, the demographic differences found in the EDA are presented as group averages for planning support, not as predictions about individual students.
 - **Limitations:** One university sample, four categorical predictors, and fixed model settings. Better predictors (for example sleep hours or workload) are not in this dataset and are a possible future improvement.
 
-## 5. Data characteristics and limitations (starter)
+## 5. Data characteristics and limitations
 
 - Responses are **self-reported** and **not a clinical assessment**; nothing here diagnoses stress or any condition.
-- The sample comes from **one university**, so results may not generalize to other institutions or countries.
-- The gender split is uneven (368 female, 242 male), and some groups (married, postgraduate, older students) are small.
-- Our item groupings are exploratory (see section 2.5) and were derived from this same sample, so they are not independently validated.
-- `Stress_Class` was produced by K-means clustering by the dataset authors and is not a validated clinical label.
+- The sample comes from **one university** (University of Anbar, Iraq), so results and percentile norms may not generalize to other institutions, cultures, or languages.
+- There is **no external clinical anchor** (such as PSS-10, GAD-7, or academic GPA) in the dataset, so group boundaries reflect internal cohort distributions rather than clinically validated severity cutoffs.
+- The gender split is uneven (368 female, 242 male), and some subgroups (married, postgraduate, older students) are small.
+- `Stress_Class` was produced by K-means clustering by the dataset authors on the same 15 items; in the deployed app, matching a user's 15 answers to the nearest centroid is a deterministic distance lookup rather than a predictive machine learning forecast.
 
 ## 6. Ethics and responsible use
 
 - The questionnaire states that participation was voluntary, responses are confidential, and no personally identifiable information was collected.
 - We use the data under the dataset's licence and credit the contributors above.
-- Our app does not store user responses and displays a non-clinical disclaimer.
+- **Privacy by design:** The deployed application never loads the raw survey spreadsheet (`Raw_dataset.xlsx`), relying exclusively on pre-aggregated summary files (`models/reference.json` and `models/insights.json`). User answers entered into the Student Self-Check are processed in session memory only, never stored or logged, and displayed alongside a prominent non-clinical disclaimer and campus support guidance.

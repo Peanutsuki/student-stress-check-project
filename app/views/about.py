@@ -4,8 +4,8 @@ import streamlit as st
 from src.scoring import load_reference
 
 # Optional: fill these in before deploying. Empty values are not shown.
-GROUP_NAME = ""
-REPO_URL = ""
+GROUP_NAME = "Group 12"
+REPO_URL = "https://github.com/Peanutsuki/student-stress-check-project"
 
 try:
     n = load_reference()["n_respondents"]

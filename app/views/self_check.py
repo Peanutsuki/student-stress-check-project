@@ -113,7 +113,7 @@ with st.container(key="card_presets"):
         unsafe_allow_html=True,
     )
     with right:
-        b1, b2, b3, b4 = st.columns(4)
+        b1, b2, b3, b4 = st.columns([1.0, 1.35, 1.05, 0.85])
         for col, group in zip((b1, b2, b3), ("Lower", "Moderate", "Higher")):
             col.button(group, on_click=fill_example, args=(group,), key=f"preset_{group}",
                        type="primary" if active_preset == group else "secondary")

@@ -6,7 +6,7 @@
 - **Contributors:** Fatima Mukhtar Hussen, Huda Muhannad Ibrahim, Ahmed Adil Nafea
 - **Repository:** Mendeley Data, Version 2, published 27 March 2026
 - **DOI:** 10.17632/428whwsk6c.2
-- **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0 — verify exact variant on the Mendeley dataset page)
+- **Licence:** Creative Commons Attribution 4.0 International (CC BY 4.0)
 - **Content:** 610 university students, 15 Likert items (1 = Never ... 5 = Always) covering academic, financial, social and emotional stress, plus gender, age, marital status and stage of study.
 
 ## 2. Data cleaning and feature engineering decisions

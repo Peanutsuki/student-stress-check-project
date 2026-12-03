@@ -1,4 +1,4 @@
-"""Student Stress Check: entry point. Sets up the look, the sidebar and the page navigation.
+"""Student Stress Check: entry point. Sets up the look, the top navigation bar and the page router.
 
 Run from the project root:  streamlit run app/app.py
 """
@@ -12,27 +12,22 @@ HERE = Path(__file__).resolve().parent
 sys.path.append(str(HERE.parent))  # project root, for `src`
 sys.path.append(str(HERE))         # app folder, for `ui`
 
-st.set_page_config(page_title="Student Stress Check", page_icon="🌿", layout="wide")
-
-from ui import inject_css, sidebar_note  # noqa: E402
-from src.scoring import load_reference  # noqa: E402
-
-inject_css()
-st.logo(str(HERE / "assets" / "logo.svg"), size="large")
-
-navigation = st.navigation(
-    [
-        st.Page("views/self_check.py", title="Self-Check", icon=":material/checklist:", default=True),
-        st.Page("views/insights.py", title="Campus Insights", icon=":material/bar_chart:"),
-        st.Page("views/about.py", title="About", icon=":material/info:"),
-    ]
+st.set_page_config(
+    page_title="Student Stress Check", page_icon="🌿", layout="wide", initial_sidebar_state="collapsed"
 )
 
-try:
-    n_students = load_reference()["n_respondents"]
-except FileNotFoundError:
-    n_students = 610
-with st.sidebar:
-    sidebar_note(n_students)
+from ui import inject_css, render_particles, render_topnav  # noqa: E402
+
+inject_css()
+render_particles()
+
+pages = [
+    st.Page("views/self_check.py", title="Self-Check", default=True),
+    st.Page("views/insights.py", title="Campus Insights"),
+    st.Page("views/about.py", title="About"),
+]
+# The built-in navigation is hidden: render_topnav() draws the frosted top bar instead.
+navigation = st.navigation(pages, position="hidden")
+render_topnav(pages, navigation)
 
 navigation.run()
